@@ -10,7 +10,7 @@ import { allFrames, execInFrame } from "./MobileWebView.jsx";
 import { trackWatchSecond } from "./libraryExtras.js";
 import { traktScrobble } from "./trakt.js";
 import { reportPlayer, setPartyPlayer } from "./party.js";
-import { noteWatching } from "./handoff.js";
+import { noteWatching, takePendingResume } from "./handoff.js";
 
 const P = native.plugin;
 
@@ -108,9 +108,10 @@ let lastFrame = null;
 let pip = false;
 
 let polling = false;
-async function poll() {
+async function poll(force) {
   if (polling) return; // the previous check is still waiting on a slow player frame
-  if (document.hidden && !last.playing) return; // in the background with nothing playing
+  // in the background with nothing playing (a headset / lock-screen command forces a check)
+  if (!force && document.hidden && !last.playing && !last.active) return;
   polling = true;
   try {
     await pollOnce();
@@ -159,7 +160,11 @@ async function pollOnce() {
     const epw = window.__sbNav?.watching?.();
     if (pm && pm.media_type === "tv") pm = { ...pm, season: epw?.season, episode: epw?.episode };
     reportPlayer(pm ? { id: pm.id, media_type: pm.media_type, title: pm.title, season: pm.season, episode: pm.episode } : null, active ? { playing, t: state.t || 0 } : null);
-    if (pm && active && !frame?.hasAttribute?.("data-sb-local-player")) noteWatching(pm, { playing, t: state.t || 0, d: state.d || 0 });
+    if (pm && active) {
+      noteWatching(pm, { playing, t: state.t || 0, d: state.d || 0 });
+      const to = takePendingResume(pm, { t: state.t || 0, d: state.d || 0 });
+      if (to != null) command("seek", to);
+    }
   }
   if (active) {
     const info = watchInfo(frame);
@@ -213,7 +218,8 @@ async function command(cmd, value) {
   try {
     await execInFrame(frame, js, { deep: true, timeout: 1500 });
   } catch {}
-  setTimeout(poll, 300);
+  if (cmd === "seek" || cmd === "skip") window.__sbLastProgSeek = Date.now();
+  setTimeout(() => poll(true), 300);
 }
 
 function setPipLayout(on) {
@@ -282,7 +288,7 @@ if (isNative) {
   const restoreBrightness = () => P.setBrightness({ value: -1 }).catch(() => {});
   window.addEventListener("sb:local-player-closed", restoreBrightness);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) poll();
+    if (!document.hidden) poll(true);
   });
 }
 
