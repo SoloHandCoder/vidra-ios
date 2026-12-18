@@ -1882,3 +1882,16 @@ html[data-mobile] .sidebar ~ * #sb-season-dl {
         width: 420px;
     }
 }
+
+/* ── polish: compact Home rows on phones ─────────────────────────────────── */
+html[data-mobile] .carousel-wrapper { height: 238px; }
+html[data-mobile] .carousel-poster,
+html[data-mobile] .carousel-poster--placeholder { width: 132px; height: 198px; }
+html[data-mobile] .carousel-section { padding: 6px 0 10px; }
+@media (orientation: landscape) {
+    html[data-mobile] .carousel-wrapper { height: 230px; }
+    html[data-mobile] .carousel-poster,
+    html[data-mobile] .carousel-poster--placeholder { width: 124px; height: 186px; }
+}
+/* Android has its own back button: no extra "Back" button on title pages */
+html[data-platform="android"] .sb-back-btn { display: none; }

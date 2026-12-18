@@ -985,7 +985,7 @@ export default function MoviePage({
                     )}
                   </>
                 ))}
-              <button className="btn btn-ghost" onClick={onBack}>
+              <button className="btn btn-ghost sb-back-btn" onClick={onBack}>
                 <BackIcon /> Back
               </button>
             </div>
